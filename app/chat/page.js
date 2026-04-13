@@ -45,10 +45,10 @@ export default function ChatPage() {
     scrollToBottom();
   }, [messages]);
 
+  // Check if user is logged in - NO AUTO REDIRECT ON BACK
   useEffect(() => {
     if (!auth.currentUser) {
       router.push('/');
-      return;
     }
   }, [router]);
 
@@ -58,7 +58,6 @@ export default function ChatPage() {
     const usersQuery = query(collection(db, 'users'), where('email', '!=', auth.currentUser.email));
     const unsubscribe = onSnapshot(usersQuery, (snapshot) => {
       const usersList = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
-      // Online users first
       usersList.sort((a, b) => (b.online ? 1 : 0) - (a.online ? 1 : 0));
       setUsers(usersList);
     });
@@ -247,7 +246,6 @@ export default function ChatPage() {
     (user.username || user.email).toLowerCase().includes(searchTerm.toLowerCase())
   );
 
-  // Online users
   const onlineUsers = filteredUsers.filter(u => u.online);
   const offlineUsers = filteredUsers.filter(u => !u.online);
 
@@ -481,7 +479,10 @@ export default function ChatPage() {
             <div className="bg-gradient-to-r from-purple-600 to-pink-600 px-4 py-3 flex items-center justify-between shadow-lg">
               {selectedUser ? (
                 <div className="flex items-center gap-3">
-                  <button onClick={() => setSelectedUser(null)} className="text-white"><FaArrowLeft size={20} /></button>
+                  {/* BACK BUTTON - Sirf selectedUser null karega, logout nahi */}
+                  <button onClick={() => setSelectedUser(null)} className="text-white">
+                    <FaArrowLeft size={20} />
+                  </button>
                   <div className="flex items-center gap-3">
                     <div className="relative">
                       <div className="w-10 h-10 rounded-full bg-gradient-to-r from-purple-400 to-pink-400 flex items-center justify-center text-white font-bold">{selectedUser.username?.[0] || selectedUser.email?.[0] || '?'}</div>
@@ -492,8 +493,24 @@ export default function ChatPage() {
                 </div>
               ) : (
                 <div className="flex items-center justify-between w-full">
-                  <div className="flex items-center gap-3"><div className="w-10 h-10 rounded-full bg-gradient-to-r from-purple-400 to-pink-400 flex items-center justify-center"><span className="text-white font-bold">{auth.currentUser.email?.[0]?.toUpperCase()}</span></div><div><h1 className="text-white font-bold text-xl">Ultra Chat</h1><p className="text-green-300 text-xs">Online</p></div></div>
-                  <div className="flex gap-3"><button onClick={() => setDarkMode(!darkMode)} className="text-white">{darkMode ? <FaSun size={18} /> : <FaMoon size={18} />}</button><button onClick={handleLogout} className="text-white"><FaSignOutAlt size={18} /></button></div>
+                  <div className="flex items-center gap-3">
+                    <div className="w-10 h-10 rounded-full bg-gradient-to-r from-purple-400 to-pink-400 flex items-center justify-center">
+                      <span className="text-white font-bold">{auth.currentUser.email?.[0]?.toUpperCase()}</span>
+                    </div>
+                    <div>
+                      <h1 className="text-white font-bold text-xl">Ultra Chat</h1>
+                      <p className="text-green-300 text-xs">Online</p>
+                    </div>
+                  </div>
+                  <div className="flex gap-3">
+                    <button onClick={() => setDarkMode(!darkMode)} className="text-white">
+                      {darkMode ? <FaSun size={18} /> : <FaMoon size={18} />}
+                    </button>
+                    {/* LOGOUT BUTTON - Yahi se logout hoga */}
+                    <button onClick={handleLogout} className="text-white">
+                      <FaSignOutAlt size={18} />
+                    </button>
+                  </div>
                 </div>
               )}
             </div>
@@ -533,7 +550,12 @@ export default function ChatPage() {
             ) : (
               /* Mobile Users List - WhatsApp Style */
               <div className="flex-1 overflow-y-auto">
-                <div className="p-3 bg-white/5"><div className="bg-white/10 rounded-full px-4 py-2 flex items-center gap-2"><FaSearch className="text-gray-400 text-sm" /><input type="text" placeholder="Search or start new chat" value={searchTerm} onChange={(e) => setSearchTerm(e.target.value)} className="flex-1 bg-transparent text-white placeholder-gray-400 focus:outline-none text-sm" /></div></div>
+                <div className="p-3 bg-white/5">
+                  <div className="bg-white/10 rounded-full px-4 py-2 flex items-center gap-2">
+                    <FaSearch className="text-gray-400 text-sm" />
+                    <input type="text" placeholder="Search or start new chat" value={searchTerm} onChange={(e) => setSearchTerm(e.target.value)} className="flex-1 bg-transparent text-white placeholder-gray-400 focus:outline-none text-sm" />
+                  </div>
+                </div>
                 
                 {/* Online Users */}
                 {onlineUsers.length > 0 && (
@@ -541,9 +563,22 @@ export default function ChatPage() {
                     <h3 className="text-green-400 text-xs font-semibold mb-2">ONLINE NOW</h3>
                     {onlineUsers.map((user) => (
                       <div key={user.id} onClick={() => setSelectedUser(user)} className="flex items-center gap-3 p-3 rounded-xl hover:bg-white/10 active:bg-white/20 transition-all cursor-pointer">
-                        <div className="relative"><div className="w-12 h-12 rounded-full bg-gradient-to-r from-purple-500 to-pink-500 flex items-center justify-center text-white font-bold">{user.username?.[0] || user.email?.[0] || '?'}</div><div className="absolute bottom-0 right-0 w-3.5 h-3.5 bg-green-500 rounded-full border-2 border-gray-900" /></div>
-                        <div className="flex-1"><div className="flex justify-between items-center"><h3 className="text-white font-medium">{user.username || user.email?.split('@')[0]}</h3><span className="text-green-400 text-xs">Online</span></div><p className="text-gray-400 text-sm truncate">{getLastMessage(user.id)}</p></div>
-                        {getUnreadCount(user.id) > 0 && <div className="bg-green-500 rounded-full w-5 h-5 flex items-center justify-center"><span className="text-white text-xs font-bold">{getUnreadCount(user.id)}</span></div>}
+                        <div className="relative">
+                          <div className="w-12 h-12 rounded-full bg-gradient-to-r from-purple-500 to-pink-500 flex items-center justify-center text-white font-bold">{user.username?.[0] || user.email?.[0] || '?'}</div>
+                          <div className="absolute bottom-0 right-0 w-3.5 h-3.5 bg-green-500 rounded-full border-2 border-gray-900" />
+                        </div>
+                        <div className="flex-1">
+                          <div className="flex justify-between items-center">
+                            <h3 className="text-white font-medium">{user.username || user.email?.split('@')[0]}</h3>
+                            <span className="text-green-400 text-xs">Online</span>
+                          </div>
+                          <p className="text-gray-400 text-sm truncate">{getLastMessage(user.id)}</p>
+                        </div>
+                        {getUnreadCount(user.id) > 0 && (
+                          <div className="bg-green-500 rounded-full w-5 h-5 flex items-center justify-center">
+                            <span className="text-white text-xs font-bold">{getUnreadCount(user.id)}</span>
+                          </div>
+                        )}
                       </div>
                     ))}
                   </div>
@@ -555,8 +590,20 @@ export default function ChatPage() {
                     <h3 className="text-gray-400 text-xs font-semibold mb-2">ALL CHATS</h3>
                     {offlineUsers.map((user) => (
                       <div key={user.id} onClick={() => setSelectedUser(user)} className="flex items-center gap-3 p-3 rounded-xl hover:bg-white/10 active:bg-white/20 transition-all cursor-pointer">
-                        <div className="relative"><div className="w-12 h-12 rounded-full bg-gradient-to-r from-gray-500 to-gray-600 flex items-center justify-center text-white font-bold">{user.username?.[0] || user.email?.[0] || '?'}</div></div>
-                        <div className="flex-1"><div className="flex justify-between items-center"><h3 className="text-white font-medium">{user.username || user.email?.split('@')[0]}</h3>{getUnreadCount(user.id) > 0 && <div className="bg-green-500 rounded-full w-5 h-5 flex items-center justify-center"><span className="text-white text-xs font-bold">{getUnreadCount(user.id)}</span></div>}</div><p className="text-gray-400 text-sm truncate">{getLastMessage(user.id)}</p></div>
+                        <div className="relative">
+                          <div className="w-12 h-12 rounded-full bg-gradient-to-r from-gray-500 to-gray-600 flex items-center justify-center text-white font-bold">{user.username?.[0] || user.email?.[0] || '?'}</div>
+                        </div>
+                        <div className="flex-1">
+                          <div className="flex justify-between items-center">
+                            <h3 className="text-white font-medium">{user.username || user.email?.split('@')[0]}</h3>
+                            {getUnreadCount(user.id) > 0 && (
+                              <div className="bg-green-500 rounded-full w-5 h-5 flex items-center justify-center">
+                                <span className="text-white text-xs font-bold">{getUnreadCount(user.id)}</span>
+                              </div>
+                            )}
+                          </div>
+                          <p className="text-gray-400 text-sm truncate">{getLastMessage(user.id)}</p>
+                        </div>
                       </div>
                     ))}
                   </div>
@@ -571,10 +618,24 @@ export default function ChatPage() {
           <div className="fixed inset-0 z-50" onClick={() => setShowMessageMenu(null)}>
             <div className="absolute bottom-20 left-4 right-4 bg-white/10 backdrop-blur-xl rounded-2xl p-2 border border-white/20">
               <div className="grid grid-cols-4 gap-2">
-                <button onClick={() => setReply(messages.find(m => m.id === showMessageMenu))} className="flex flex-col items-center p-3 rounded-xl hover:bg-white/10"><FaReply className="text-white text-xl" /><span className="text-white text-xs mt-1">Reply</span></button>
-                <button onClick={() => { setForwardMessage(messages.find(m => m.id === showMessageMenu)); setShowForwardList(true); }} className="flex flex-col items-center p-3 rounded-xl hover:bg-white/10"><FaForward className="text-white text-xl" /><span className="text-white text-xs mt-1">Forward</span></button>
-                {messages.find(m => m.id === showMessageMenu)?.senderId === auth.currentUser.uid && <button onClick={() => setEditMessage({ id: showMessageMenu, newText: messages.find(m => m.id === showMessageMenu)?.text })} className="flex flex-col items-center p-3 rounded-xl hover:bg-white/10"><FaEdit className="text-white text-xl" /><span className="text-white text-xs mt-1">Edit</span></button>}
-                <button onClick={() => deleteForMe(showMessageMenu)} className="flex flex-col items-center p-3 rounded-xl hover:bg-white/10"><FaTrash className="text-white text-xl" /><span className="text-white text-xs mt-1">Delete</span></button>
+                <button onClick={() => setReply(messages.find(m => m.id === showMessageMenu))} className="flex flex-col items-center p-3 rounded-xl hover:bg-white/10">
+                  <FaReply className="text-white text-xl" />
+                  <span className="text-white text-xs mt-1">Reply</span>
+                </button>
+                <button onClick={() => { setForwardMessage(messages.find(m => m.id === showMessageMenu)); setShowForwardList(true); }} className="flex flex-col items-center p-3 rounded-xl hover:bg-white/10">
+                  <FaForward className="text-white text-xl" />
+                  <span className="text-white text-xs mt-1">Forward</span>
+                </button>
+                {messages.find(m => m.id === showMessageMenu)?.senderId === auth.currentUser.uid && (
+                  <button onClick={() => setEditMessage({ id: showMessageMenu, newText: messages.find(m => m.id === showMessageMenu)?.text })} className="flex flex-col items-center p-3 rounded-xl hover:bg-white/10">
+                    <FaEdit className="text-white text-xl" />
+                    <span className="text-white text-xs mt-1">Edit</span>
+                  </button>
+                )}
+                <button onClick={() => deleteForMe(showMessageMenu)} className="flex flex-col items-center p-3 rounded-xl hover:bg-white/10">
+                  <FaTrash className="text-white text-xl" />
+                  <span className="text-white text-xs mt-1">Delete</span>
+                </button>
               </div>
             </div>
           </div>
